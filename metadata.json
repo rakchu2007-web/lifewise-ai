@@ -1,0 +1,6 @@
+{
+  "name": "LIFEWISE AI",
+  "description": "Your Personal Life Guidance Assistant — a voice-first multilingual career mentor for Indian students and fresh graduates powered by the Life Journey Continuity Engine.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
