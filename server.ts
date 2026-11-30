@@ -8,7 +8,66 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const MODEL_NAME = "gemini-4-hydrogen";
+const PRIMARY_FAST_MODEL = "gemini-3.1-flash-lite";
+const FALLBACK_FAST_MODEL = "gemini-4-hydrogen";
+
+let primaryCooldownUntil = 0;
+
+interface FastModelCandidate {
+  model: string;
+  thinkingLevel: ThinkingLevel;
+}
+
+function getFastModelCandidates(): FastModelCandidate[] {
+  const fallback: FastModelCandidate = {
+    model: FALLBACK_FAST_MODEL,
+    thinkingLevel: ThinkingLevel.LOW,
+  };
+  const primary: FastModelCandidate = {
+    model: PRIMARY_FAST_MODEL,
+    thinkingLevel: ThinkingLevel.MINIMAL,
+  };
+  if (Date.now() < primaryCooldownUntil) {
+    return [fallback, primary];
+  }
+  return [primary, fallback];
+}
+
+function isTransientOverload(error: unknown): boolean {
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    msg.includes("503") ||
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("timeout")
+  );
+}
+
+async function runWithFastFallback<T>(
+  runner: (candidate: FastModelCandidate) => Promise<T>
+): Promise<T> {
+  const candidates = getFastModelCandidates();
+  let lastError: unknown;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    try {
+      return await runner(candidate);
+    } catch (err) {
+      lastError = err;
+      if (candidate.model === PRIMARY_FAST_MODEL && isTransientOverload(err)) {
+        primaryCooldownUntil = Date.now() + 60_000;
+      }
+      if (!isTransientOverload(err) || i === candidates.length - 1) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}
+
+let cachedClient: GoogleGenAI | null = null;
+let cachedApiKey: string | undefined;
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -17,21 +76,30 @@ function getGeminiClient(): GoogleGenAI {
       "GEMINI_API_KEY is not configured. Please check your API key in Settings > Secrets."
     );
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        "User-Agent": "aistudio-build",
+  if (!cachedClient || cachedApiKey !== apiKey) {
+    cachedClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
       },
-    },
-  });
+    });
+    cachedApiKey = apiKey;
+  }
+  return cachedClient;
 }
 
 function mapGeminiError(error: unknown): { status: number; message: string } {
   const raw = error instanceof Error ? error.message : String(error);
   const lower = raw.toLowerCase();
 
-  if (lower.includes("api_key_invalid") || lower.includes("api key") || lower.includes("permission_denied") || lower.includes("403")) {
+  if (
+    lower.includes("api_key_invalid") ||
+    lower.includes("api key") ||
+    lower.includes("permission_denied") ||
+    lower.includes("403")
+  ) {
     return {
       status: 401,
       message:
@@ -42,7 +110,14 @@ function mapGeminiError(error: unknown): { status: number; message: string } {
     return {
       status: 429,
       message:
-        "LIFEWISE AI is temporarily busy due to rate limits. Please wait a few seconds and try again.",
+        "LIFEWISE AI is temporarily busy due to rate limits. Please wait a few seconds and retry.",
+    };
+  }
+  if (lower.includes("503") || lower.includes("unavailable") || lower.includes("high demand")) {
+    return {
+      status: 503,
+      message:
+        "Gemini AI is experiencing temporary high demand. Please tap Retry in a moment.",
     };
   }
   if (lower.includes("not_found") || lower.includes("404")) {
@@ -53,83 +128,48 @@ function mapGeminiError(error: unknown): { status: number; message: string } {
   }
   return {
     status: 500,
-    message: raw || "Something went wrong while contacting LIFEWISE AI.",
+    message: "Something went wrong while contacting LIFEWISE AI. Please tap Retry.",
   };
 }
 
-async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastError = err;
-      const msg = err instanceof Error ? err.message.toLowerCase() : "";
-      const retryable =
-        msg.includes("503") ||
-        msg.includes("500") ||
-        msg.includes("timeout") ||
-        msg.includes("econnreset") ||
-        msg.includes("fetch failed");
-      if (!retryable || attempt === maxAttempts) {
-        throw err;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
-    }
-  }
-  throw lastError;
-}
-
 const LANGUAGE_GUIDANCE: Record<string, string> = {
-  en: "Respond in simple, warm, clear Indian English suitable for students and recent graduates. Avoid corporate jargon.",
-  ta: "Respond primarily in natural, warm spoken Tamil (தமிழ் script) with standard English technical/career terms (like Resume, Coding, Internship, Excel) where natural for Indian students.",
-  hi: "Respond primarily in natural, warm spoken Hindi (हिन्दी Devanagari script) with everyday English career terms where natural for Indian students.",
+  en: "Reply in simple, warm Indian English without jargon.",
+  ta: "Reply in natural spoken Tamil (தமிழ் script) using common English career words where natural.",
+  hi: "Reply in natural spoken Hindi (हिन्दी script) using common English career words where natural.",
   tanglish:
-    "Respond in friendly, natural Tanglish (Tamil written in clear Roman script mixed with simple English, e.g., 'Super! Neenga final year student-aa? Ungalukku coding interest irukka illa non-coding IT roles paakureengala?'). Keep it super easy to read and pronounce.",
+    "Reply in friendly Tanglish (Roman Tamil + simple English, e.g., 'Super! Ungalukku coding interest irukka illa non-coding roles paakureengala?').",
   hinglish:
-    "Respond in friendly, natural Hinglish (Hindi written in clear Roman script mixed with simple English, e.g., 'Bahut badhiya! Aap final year mein hain. Kya aap coding roles try karna chahte hain ya non-coding IT options?'). Keep it super easy to read and pronounce.",
+    "Reply in friendly Hinglish (Roman Hindi + simple English, e.g., 'Bahut badhiya! Kya aap coding roles try karna chahte hain ya non-coding options?').",
 };
+
+interface CompactProfile {
+  name?: string;
+  educationLevel?: string;
+  degreeOrField?: string;
+  careerInterest?: string;
+  difficulties?: string[];
+  locationOrContext?: string;
+  weeklyHours?: string;
+}
 
 interface TurnRequestBody {
   language: string;
   userMessage: string;
   history: Array<{ role: "user" | "assistant"; text: string }>;
-  profile: {
-    name?: string;
-    educationLevel?: string;
-    degreeOrField?: string;
-    careerInterest?: string;
-    difficulties?: string[];
-    locationOrContext?: string;
-    weeklyHours?: string;
-  };
+  profile: CompactProfile;
   roadmapSummary?: string;
   pendingSteps?: Array<{ id: string; title: string }>;
 }
 
 interface RoadmapRequestBody {
   language: string;
-  profile: {
-    name?: string;
-    educationLevel?: string;
-    degreeOrField?: string;
-    careerInterest?: string;
-    difficulties?: string[];
-    locationOrContext?: string;
-    weeklyHours?: string;
-  };
+  profile: CompactProfile;
   conversationSummary: string;
 }
 
 interface RerouteRequestBody {
   language: string;
-  profile: {
-    educationLevel?: string;
-    degreeOrField?: string;
-    careerInterest?: string;
-    difficulties?: string[];
-    locationOrContext?: string;
-  };
+  profile: CompactProfile;
   roadmapTitle: string;
   blockedStep: {
     id: string;
@@ -141,11 +181,229 @@ interface RerouteRequestBody {
   completedStepTitles: string[];
 }
 
+function summarizeProfile(profile?: CompactProfile): string {
+  if (!profile) return "None";
+  const parts: string[] = [];
+  if (profile.name) parts.push(`Name:${profile.name}`);
+  if (profile.educationLevel) parts.push(`Edu:${profile.educationLevel}`);
+  if (profile.degreeOrField) parts.push(`Field:${profile.degreeOrField}`);
+  if (profile.careerInterest) parts.push(`Goal:${profile.careerInterest}`);
+  if (profile.locationOrContext) parts.push(`Loc:${profile.locationOrContext}`);
+  if (profile.weeklyHours) parts.push(`Time:${profile.weeklyHours}`);
+  if (Array.isArray(profile.difficulties) && profile.difficulties.length > 0) {
+    parts.push(`Diff:${profile.difficulties.slice(-4).join("; ")}`);
+  }
+  return parts.length > 0 ? parts.join(" | ") : "None";
+}
+
+function formatRecentHistory(
+  history?: Array<{ role: "user" | "assistant"; text: string }>
+): string {
+  if (!Array.isArray(history) || history.length === 0) return "";
+  return history
+    .slice(-4)
+    .map((m) => {
+      const clean = (m.text || "").trim().slice(0, 220);
+      return `${m.role === "user" ? "U" : "A"}: ${clean}`;
+    })
+    .join("\n");
+}
+
+function parseMetaTrailer(rawMeta: string) {
+  const cleaned = rawMeta
+    .trim()
+    .replace(/^```(?:json)?/i, "")
+    .replace(/```$/i, "")
+    .trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end === -1 || end < start) return null;
+
+  try {
+    const m = JSON.parse(cleaned.slice(start, end + 1)) as {
+      ready?: boolean;
+      clarify?: boolean;
+      blocker?: string;
+      replies?: string[];
+      profile?: {
+        name?: string;
+        edu?: string;
+        field?: string;
+        goal?: string;
+        loc?: string;
+        hrs?: string;
+        lang?: string;
+        diff?: string[];
+      };
+    };
+
+    const p = m.profile || {};
+    return {
+      readyForRoadmap: Boolean(m.ready),
+      needsClarification: Boolean(m.clarify),
+      detectedBlockerStepId: typeof m.blocker === "string" ? m.blocker.trim() : "",
+      suggestedQuickReplies: Array.isArray(m.replies)
+        ? m.replies.filter((r): r is string => typeof r === "string" && r.trim().length > 0).slice(0, 3)
+        : [],
+      extractedProfile: {
+        name: p.name || "",
+        educationLevel: p.edu || "",
+        degreeOrField: p.field || "",
+        careerInterest: p.goal || "",
+        locationOrContext: p.loc || "",
+        weeklyHours: p.hrs || "",
+        detectedLanguage: p.lang || "",
+        newDifficulties: Array.isArray(p.diff)
+          ? p.diff.filter((d): d is string => typeof d === "string" && d.trim().length > 0)
+          : [],
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
+});
+
+// Fast single-call SSE streaming endpoint for voice/text conversation
+app.post("/api/assistant/turn-stream", async (req, res) => {
+  const body = req.body as TurnRequestBody;
+  const userMessage = typeof body.userMessage === "string" ? body.userMessage.trim() : "";
+  if (!userMessage) {
+    res.status(400).json({ error: "Please provide a message to continue." });
+    return;
+  }
+
+  const langKey = LANGUAGE_GUIDANCE[body.language] ? body.language : "en";
+  const recentHistory = formatRecentHistory(body.history);
+  const profileSummary = summarizeProfile(body.profile);
+  const pendingText =
+    Array.isArray(body.pendingSteps) && body.pendingSteps.length > 0
+      ? body.pendingSteps
+          .slice(0, 5)
+          .map((s) => `[${s.id}]${s.title}`)
+          .join("; ")
+      : "";
+
+  const systemInstruction = `You are LIFEWISE AI, a warm career mentor for Indian students & fresh graduates.
+${LANGUAGE_GUIDANCE[langKey]} Match mixed Tamil/Hindi-English naturally.
+Rules:
+- Keep reply short and spoken-friendly: 2-3 crisp sentences, plain text only (no markdown/bullets/emojis).
+- Ask AT MOST ONE clear follow-up question to learn education, career goal, or constraints (device/budget/time/English).
+- If input looks garbled/noisy, politely ask them to repeat (set clarify:true).
+- Never invent live job openings, fake schemes, or deadlines.
+- After the reply, output a newline then [META] followed by one-line JSON:
+[META]{"ready":bool,"clarify":bool,"blocker":"stepId or empty","replies":["2-3 short user replies in same language"],"profile":{"name":"","edu":"","field":"","goal":"","loc":"","hrs":"","lang":"","diff":[]}}
+Only include newly learned profile fields; set ready:true once education and career goal are known or roadmap is requested.`;
+
+  const promptParts = [`Profile: ${profileSummary}`];
+  if (body.roadmapSummary) promptParts.push(`Roadmap: ${body.roadmapSummary}`);
+  if (pendingText) promptParts.push(`Pending steps: ${pendingText}`);
+  if (recentHistory) promptParts.push(`Recent:\n${recentHistory}`);
+  promptParts.push(`User: ${userMessage}`);
+
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  const writeEvent = (event: string, data: unknown) => {
+    if (!res.writableEnded) {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+
+  let clientClosed = false;
+  res.on("close", () => {
+    if (!res.writableEnded) {
+      clientClosed = true;
+    }
+  });
+
+  try {
+    const ai = getGeminiClient();
+    const promptText = promptParts.join("\n");
+    const MARKER = "[META]";
+    let fullReply = "";
+    let metaBuffer = "";
+    let metaStarted = false;
+
+    await runWithFastFallback(async (candidate) => {
+      const stream = await ai.models.generateContentStream({
+        model: candidate.model,
+        contents: promptText,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
+        },
+      });
+
+      let buffer = "";
+      metaStarted = false;
+      metaBuffer = "";
+      fullReply = "";
+
+      for await (const chunk of stream) {
+        if (clientClosed) break;
+        const text = chunk.text || "";
+        if (!text) continue;
+
+        if (metaStarted) {
+          metaBuffer += text;
+          continue;
+        }
+
+        buffer += text;
+        const markerIdx = buffer.indexOf(MARKER);
+        if (markerIdx !== -1) {
+          const before = buffer.slice(0, markerIdx);
+          if (before) {
+            fullReply += before;
+            writeEvent("delta", { text: before });
+          }
+          metaStarted = true;
+          metaBuffer = buffer.slice(markerIdx + MARKER.length);
+          buffer = "";
+        } else if (buffer.length > MARKER.length) {
+          const safeChunk = buffer.slice(0, buffer.length - MARKER.length);
+          fullReply += safeChunk;
+          writeEvent("delta", { text: safeChunk });
+          buffer = buffer.slice(buffer.length - MARKER.length);
+        }
+      }
+
+      if (!clientClosed && !metaStarted && buffer) {
+        fullReply += buffer;
+        writeEvent("delta", { text: buffer });
+      }
+    });
+
+    if (!clientClosed) {
+      const cleanReply = fullReply.trim();
+      const parsedMeta = parseMetaTrailer(metaBuffer);
+
+      writeEvent("done", {
+        reply: cleanReply,
+        spokenSummary: cleanReply.replace(/[*#_`~]/g, ""),
+        needsClarification: parsedMeta?.needsClarification ?? false,
+        readyForRoadmap: parsedMeta?.readyForRoadmap ?? false,
+        detectedBlockerStepId: parsedMeta?.detectedBlockerStepId ?? "",
+        suggestedQuickReplies: parsedMeta?.suggestedQuickReplies ?? [],
+        extractedProfile: parsedMeta?.extractedProfile ?? {},
+      });
+      res.end();
+    }
+  } catch (error) {
+    const mapped = mapGeminiError(error);
+    writeEvent("error", { error: mapped.message, status: mapped.status });
+    res.end();
+  }
 });
 
 app.post("/api/assistant/turn", async (req, res) => {
@@ -158,85 +416,47 @@ app.post("/api/assistant/turn", async (req, res) => {
     }
 
     const langKey = LANGUAGE_GUIDANCE[body.language] ? body.language : "en";
-    const historyLines = Array.isArray(body.history)
-      ? body.history
-          .slice(-10)
-          .map((m) => `${m.role === "user" ? "Student" : "LIFEWISE AI"}: ${m.text}`)
-          .join("\n")
-      : "";
+    const recentHistory = formatRecentHistory(body.history);
+    const profileSummary = summarizeProfile(body.profile);
+    const pendingText =
+      Array.isArray(body.pendingSteps) && body.pendingSteps.length > 0
+        ? body.pendingSteps
+            .slice(0, 5)
+            .map((s) => `[${s.id}]${s.title}`)
+            .join("; ")
+        : "None";
 
-    const pendingText = Array.isArray(body.pendingSteps) && body.pendingSteps.length > 0
-      ? body.pendingSteps.map((s) => `[${s.id}] ${s.title}`).join("; ")
-      : "No roadmap steps yet.";
+    const systemInstruction = `You are LIFEWISE AI, a warm career mentor for Indian students & fresh graduates.
+${LANGUAGE_GUIDANCE[langKey]} Match mixed Tamil/Hindi-English naturally.
+Keep reply to 2-3 concise plain sentences, ask AT MOST ONE follow-up question, flag unclear/noisy speech with needsClarification=true, detect any blocked pending step id, and never invent live job openings or deadlines.`;
 
-    const systemInstruction = `You are LIFEWISE AI — a warm, empathetic, practical personal life and career guidance assistant built for Indian college students, fresh graduates, and job-seeking youth.
-
-LANGUAGE RULE:
-${LANGUAGE_GUIDANCE[langKey]}
-If the student naturally mixes languages (Tamil-English or Hindi-English), match their comfort smoothly.
-
-CORE CONVERSATION RULES:
-1. Keep responses short, reassuring, and easy to follow (2 to 4 short sentences max).
-2. Ask AT MOST ONE clear, relevant follow-up question at a time to understand their education, career goal, constraints (device/internet/budget/English fluency/family schedule), or current blocker. Never ask multiple questions in one turn.
-3. VOICE CLARITY CHECK: If the user's message looks garbled, cut off, noisy, or nonsensical (e.g., random fragments like "uh umm..." or unrelated background noise), set needsClarification=true and politely ask them to repeat or type it clearly. Never guess or proceed with a roadmap on unclear speech.
-4. LIFE JOURNEY CONTINUITY: Review their known profile and pending roadmap steps. If they say they cannot complete one of their pending steps, identify the matching step id in detectedBlockerStepId and offer an alternative path.
-5. INTEGRITY RULE: Never invent verified live job openings, fake company hiring drives, fabricated government scheme deadlines, or guaranteed salary promises. Speak only in realistic skill paths, evergreen learning strategies, and general opportunity categories.
-6. Set readyForRoadmap=true as soon as you know at least their education/background AND career interest (or if they explicitly ask for a roadmap/plan).
-7. spokenSummary must be plain, natural spoken text without markdown, bullets, asterisks, or emojis, ready for browser text-to-speech.`;
-
-    const prompt = `Known Student Profile:
-${JSON.stringify(body.profile || {}, null, 2)}
-
-Current Roadmap Summary:
-${body.roadmapSummary || "None yet"}
-
-Pending Roadmap Steps:
-${pendingText}
-
-Recent Conversation:
-${historyLines || "(First turn)"}
-
-Latest Student Message:
-${userMessage}
-
-Return structured JSON following the schema.`;
+    const prompt = `Profile: ${profileSummary}
+Roadmap: ${body.roadmapSummary || "None"}
+Pending: ${pendingText}
+Recent:
+${recentHistory || "(First turn)"}
+User: ${userMessage}`;
 
     const ai = getGeminiClient();
-    const response = await withRetry(() =>
+    const response = await runWithFastFallback((candidate) =>
       ai.models.generateContent({
-        model: MODEL_NAME,
+        model: candidate.model,
         contents: prompt,
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
-              reply: {
-                type: Type.STRING,
-                description: "Helpful, empathetic response with at most one focused follow-up question.",
-              },
-              spokenSummary: {
-                type: Type.STRING,
-                description: "Clean plain-text spoken version without markdown or symbols for TTS.",
-              },
-              needsClarification: {
-                type: Type.BOOLEAN,
-                description: "True only if input appears noisy, unclear, or cut off.",
-              },
-              readyForRoadmap: {
-                type: Type.BOOLEAN,
-                description: "True when enough context exists to build or refresh a personalized career roadmap.",
-              },
-              detectedBlockerStepId: {
-                type: Type.STRING,
-                description: "ID of a pending roadmap step if the student mentions being stuck on it; otherwise empty string.",
-              },
+              reply: { type: Type.STRING },
+              spokenSummary: { type: Type.STRING },
+              needsClarification: { type: Type.BOOLEAN },
+              readyForRoadmap: { type: Type.BOOLEAN },
+              detectedBlockerStepId: { type: Type.STRING },
               suggestedQuickReplies: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
-                description: "2 to 3 short, realistic tap-to-answer replies in the student's language.",
               },
               extractedProfile: {
                 type: Type.OBJECT,
@@ -281,36 +501,26 @@ app.post("/api/roadmap/generate", async (req, res) => {
     const body = req.body as RoadmapRequestBody;
     const langKey = LANGUAGE_GUIDANCE[body.language] ? body.language : "en";
 
-    const systemInstruction = `You are the Life Journey Continuity Engine inside LIFEWISE AI.
-Generate a realistic, encouraging, deeply practical career transition roadmap for an Indian student or recent graduate.
-
-LANGUAGE RULE:
+    const systemInstruction = `Life Journey Continuity Engine (LIFEWISE AI): generate a concise, achievable 3-phase career roadmap (2-3 steps per phase) for an Indian student/graduate.
 ${LANGUAGE_GUIDANCE[langKey]}
-Write titles and descriptions cleanly in the requested language/style so the student can read and act on them immediately.
+Rules:
+- Never invent live job openings, official schemes, or application deadlines.
+- Label resources as sample evergreen learning tracks (e.g., NPTEL, freeCodeCamp, official docs, YouTube fundamentals) with no fake URLs.
+- Adapt to constraints (no laptop, low budget, weak English, limited hours).
+- Include 2-3 opportunity categories and 5-6 preparation checklist items.`;
 
-STRICT INTEGRITY RULES:
-1. NEVER invent verified live job openings, fake hiring drives, fabricated government schemes, or fake application deadlines.
-2. Every resource must be a realistic evergreen learning path or clearly framed as a sample learning resource suggestion (e.g., free NPTEL/SWAYAM concept courses, official documentation, freeCodeCamp, YouTube fundamentals, local library/college lab practice, open-source mini projects) with NO fake URLs or fake dates.
-3. Adapt specifically to the student's difficulties (e.g., if they have low budget -> emphasize zero-cost resources; if weak English -> include small daily spoken-practice steps; if only a smartphone -> include phone-friendly learning options).
-4. Create exactly 3 progressive phases with 3 concrete, achievable steps per phase (9 steps total), realistic weekly timelines, and clear verification tips.
-5. Also generate 3 realistic Internship/Entry-Level Opportunity Categories and 6 actionable Application Preparation Checklist items.`;
-
-    const prompt = `Student Profile:
-${JSON.stringify(body.profile || {}, null, 2)}
-
-Conversation Context:
-${body.conversationSummary || "Student seeking career clarity and a step-by-step employment roadmap."}
-
-Generate the complete personalized roadmap JSON.`;
+    const prompt = `Profile: ${summarizeProfile(body.profile)}
+Recent Context:
+${(body.conversationSummary || "Student seeking career clarity.").slice(-900)}`;
 
     const ai = getGeminiClient();
-    const response = await withRetry(() =>
+    const response = await runWithFastFallback((candidate) =>
       ai.models.generateContent({
-        model: MODEL_NAME,
+        model: candidate.model,
         contents: prompt,
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -320,10 +530,7 @@ Generate the complete personalized roadmap JSON.`;
               summary: { type: Type.STRING },
               estimatedDuration: { type: Type.STRING },
               nextRecommendedAction: { type: Type.STRING },
-              spokenIntro: {
-                type: Type.STRING,
-                description: "Short plain-text spoken summary of the roadmap for TTS.",
-              },
+              spokenIntro: { type: Type.STRING },
               phases: {
                 type: Type.ARRAY,
                 items: {
@@ -459,53 +666,30 @@ app.post("/api/continuity/reroute", async (req, res) => {
 
     const langKey = LANGUAGE_GUIDANCE[body.language] ? body.language : "en";
 
-    const systemInstruction = `You are the Life Journey Continuity Engine inside LIFEWISE AI.
-A student could not complete a recommended roadmap step due to a real-life obstacle.
-Your mission: diagnose the blocker empathetically and craft an achievable ALTERNATIVE ROUTE (2 smaller practical replacement steps) that keeps them moving toward their career goal without giving up.
-
-LANGUAGE RULE:
+    const systemInstruction = `Life Journey Continuity Engine (LIFEWISE AI): a student is stuck on a roadmap step. Diagnose the obstacle empathetically and return 2 smaller, realistic replacement steps (free/mobile-friendly/bilingual as needed).
 ${LANGUAGE_GUIDANCE[langKey]}
-
-CONSTRAINTS:
-- If they lack a laptop, propose mobile-friendly apps, college/public library lab blocks, or pen-and-paper logic practice.
-- If courses cost money, propose 100% free Indian/global alternatives (NPTEL, YouTube, official docs, peer practice).
-- If English or confidence is hard, break it into tiny 10-minute daily bilingual speaking steps.
-- If college exams or family duties limit time, propose 20-minute micro-sessions.
-- Never invent verified live job openings or fake official schemes/deadlines.
-- spokenSummary must be clean plain text for browser text-to-speech.`;
+Never invent live job openings, schemes, or deadlines. Keep spokenSummary plain text.`;
 
     const prompt = `Roadmap: ${body.roadmapTitle}
-Student Profile: ${JSON.stringify(body.profile || {}, null, 2)}
-Already Completed Steps: ${JSON.stringify(body.completedStepTitles || [])}
-
-Blocked Step:
-- Title: ${body.blockedStep.title}
-- Description: ${body.blockedStep.description}
-- Timeline: ${body.blockedStep.timeline}
-
-Student's Reported Difficulty:
-"${difficulty}"
-
-Return the structured alternative route JSON.`;
+Profile: ${summarizeProfile(body.profile)}
+Completed: ${(body.completedStepTitles || []).slice(-4).join("; ") || "None"}
+Blocked Step: ${body.blockedStep.title} (${body.blockedStep.timeline}) - ${body.blockedStep.description}
+Difficulty: ${difficulty}`;
 
     const ai = getGeminiClient();
-    const response = await withRetry(() =>
+    const response = await runWithFastFallback((candidate) =>
       ai.models.generateContent({
-        model: MODEL_NAME,
+        model: candidate.model,
         contents: prompt,
         config: {
           systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
               empathyMessage: { type: Type.STRING },
-              rootCauseCategory: {
-                type: Type.STRING,
-                description:
-                  "Short category such as Device Access, Budget Constraint, Time Pressure, Language Confidence, or Concept Difficulty.",
-              },
+              rootCauseCategory: { type: Type.STRING },
               alternativeStrategy: { type: Type.STRING },
               spokenSummary: { type: Type.STRING },
               replacementSteps: {

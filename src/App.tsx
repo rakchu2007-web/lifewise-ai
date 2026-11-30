@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AppShell } from "./components/AppShell";
 import { DashboardView } from "./components/DashboardView";
 import { LanguageSelector } from "./components/LanguageSelector";
+import { NeonBackground } from "./components/NeonBackground";
 import { OpportunityFinderView } from "./components/OpportunityFinderView";
 import { ProgressTrackerView } from "./components/ProgressTrackerView";
 import { RoadmapView } from "./components/RoadmapView";
@@ -58,91 +59,92 @@ export default function App() {
     setActiveSection("roadmap");
   };
 
-  if (!state.hasSelectedLanguage) {
-    return (
-      <LanguageSelector
-        currentLanguage={state.language}
-        onSelectLanguage={handleLanguageChosen}
-        onLoadSample={handleLoadSample}
-      />
-    );
-  }
-
   return (
-    <AppShell
-      activeSection={activeSection}
-      onNavigate={setActiveSection}
-      language={state.language}
-      onChangeLanguage={reopenLanguageScreen}
-      completionPercent={completionPercent}
-      hasRoadmap={Boolean(state.roadmap)}
-    >
-      {activeSection === "dashboard" && (
-        <DashboardView
-          state={state}
-          completedStepsCount={completedStepsCount}
-          totalStepsCount={totalStepsCount}
-          completionPercent={completionPercent}
-          completedChecklistCount={completedChecklistCount}
-          totalChecklistCount={checklist.length}
-          onNavigate={setActiveSection}
-          onLoadSample={handleLoadSample}
-          onStartFresh={handleStartFresh}
-        />
-      )}
-
-      {activeSection === "assistant" && (
-        <VoiceAssistantView
-          state={state}
-          onAppendMessage={appendMessage}
-          onMergeProfile={mergeProfile}
-          onRoadmapGenerated={(rm) => {
-            setRoadmap(rm);
-          }}
-          onNavigate={setActiveSection}
-          onJumpToRerouteStep={handleJumpToReroute}
-        />
-      )}
-
-      {activeSection === "roadmap" && (
-        <RoadmapView
-          state={state}
-          completedStepsCount={completedStepsCount}
-          totalStepsCount={totalStepsCount}
-          completionPercent={completionPercent}
-          initialRerouteStepId={pendingRerouteStepId}
-          onClearInitialRerouteStep={() => setPendingRerouteStepId(null)}
-          onApproveRoadmap={approveRoadmap}
-          onUpdateStepStatus={updateStepStatus}
-          onApplyReroute={applyRerouteProposal}
-          onAddReminder={addReminder}
-          onNavigate={setActiveSection}
+    <>
+      <NeonBackground />
+      {!state.hasSelectedLanguage ? (
+        <LanguageSelector
+          currentLanguage={state.language}
+          onSelectLanguage={handleLanguageChosen}
           onLoadSample={handleLoadSample}
         />
-      )}
-
-      {activeSection === "opportunities" && (
-        <OpportunityFinderView
-          state={state}
-          onToggleChecklistItem={toggleChecklistItem}
-        />
-      )}
-
-      {activeSection === "progress" && (
-        <ProgressTrackerView
-          state={state}
-          completedStepsCount={completedStepsCount}
-          totalStepsCount={totalStepsCount}
-          completionPercent={completionPercent}
-          completedChecklistCount={completedChecklistCount}
-          totalChecklistCount={checklist.length}
-          onAddReminder={addReminder}
-          onToggleReminder={toggleReminder}
-          onDeleteReminder={deleteReminder}
-          onResetJourney={handleStartFresh}
+      ) : (
+        <AppShell
+          activeSection={activeSection}
           onNavigate={setActiveSection}
-        />
+          language={state.language}
+          onChangeLanguage={reopenLanguageScreen}
+          completionPercent={completionPercent}
+          hasRoadmap={Boolean(state.roadmap)}
+        >
+          {activeSection === "dashboard" && (
+            <DashboardView
+              state={state}
+              completedStepsCount={completedStepsCount}
+              totalStepsCount={totalStepsCount}
+              completionPercent={completionPercent}
+              completedChecklistCount={completedChecklistCount}
+              totalChecklistCount={checklist.length}
+              onNavigate={setActiveSection}
+              onLoadSample={handleLoadSample}
+              onStartFresh={handleStartFresh}
+            />
+          )}
+
+          {activeSection === "assistant" && (
+            <VoiceAssistantView
+              state={state}
+              onAppendMessage={appendMessage}
+              onMergeProfile={mergeProfile}
+              onRoadmapGenerated={(rm) => {
+                setRoadmap(rm);
+              }}
+              onNavigate={setActiveSection}
+              onJumpToRerouteStep={handleJumpToReroute}
+            />
+          )}
+
+          {activeSection === "roadmap" && (
+            <RoadmapView
+              state={state}
+              completedStepsCount={completedStepsCount}
+              totalStepsCount={totalStepsCount}
+              completionPercent={completionPercent}
+              initialRerouteStepId={pendingRerouteStepId}
+              onClearInitialRerouteStep={() => setPendingRerouteStepId(null)}
+              onApproveRoadmap={approveRoadmap}
+              onUpdateStepStatus={updateStepStatus}
+              onApplyReroute={applyRerouteProposal}
+              onAddReminder={addReminder}
+              onNavigate={setActiveSection}
+              onLoadSample={handleLoadSample}
+            />
+          )}
+
+          {activeSection === "opportunities" && (
+            <OpportunityFinderView
+              state={state}
+              onToggleChecklistItem={toggleChecklistItem}
+            />
+          )}
+
+          {activeSection === "progress" && (
+            <ProgressTrackerView
+              state={state}
+              completedStepsCount={completedStepsCount}
+              totalStepsCount={totalStepsCount}
+              completionPercent={completionPercent}
+              completedChecklistCount={completedChecklistCount}
+              totalChecklistCount={checklist.length}
+              onAddReminder={addReminder}
+              onToggleReminder={toggleReminder}
+              onDeleteReminder={deleteReminder}
+              onResetJourney={handleStartFresh}
+              onNavigate={setActiveSection}
+            />
+          )}
+        </AppShell>
       )}
-    </AppShell>
+    </>
   );
 }

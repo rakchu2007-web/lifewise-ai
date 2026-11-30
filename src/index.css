@@ -7,12 +7,21 @@
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   }
 
-  html {
+  html,
+  body {
     font-family: var(--font-body);
     scroll-behavior: smooth;
+    background-color: #050510;
+    color: #f8fafc;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
   }
@@ -27,23 +36,227 @@
   }
 }
 
+/* Futuristic Glassmorphism & Neon Surface Primitives */
+.neon-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 18, 42, 0.78) 0%,
+    rgba(10, 12, 30, 0.72) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow:
+    0 12px 36px rgba(2, 4, 18, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neon-glass-interactive:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow:
+    0 14px 40px rgba(2, 4, 18, 0.65),
+    0 0 22px rgba(34, 211, 238, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.neon-glass-subtle {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.neon-btn-primary {
+  background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #d946ef 100%);
+  color: #ffffff;
+  box-shadow:
+    0 0 22px rgba(6, 182, 212, 0.32),
+    0 6px 18px rgba(59, 130, 246, 0.25);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms ease;
+}
+
+.neon-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 28px rgba(217, 70, 239, 0.44),
+    0 0 18px rgba(6, 182, 212, 0.4);
+}
+
+.neon-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.neon-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  transition: background-color 160ms ease, border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.neon-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.14);
+}
+
+.neon-text-brand {
+  background: linear-gradient(90deg, #67e8f9 0%, #93c5fd 48%, #f0abfc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.neon-input {
+  background: rgba(7, 9, 24, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #f8fafc;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.neon-input::placeholder {
+  color: #94a3b8;
+}
+
+.neon-input:focus {
+  outline: none;
+  border-color: rgba(34, 211, 238, 0.75);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+}
+
+/* Neon Animated Background Keyframes (GPU-composited transform & opacity only) */
+@keyframes neonGridDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(56px, 56px, 0);
+  }
+}
+
+@keyframes neonFloatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(26px, -32px, 0) rotate(12deg);
+  }
+  66% {
+    transform: translate3d(-18px, 22px, 0) rotate(-8deg);
+  }
+}
+
+@keyframes neonFloatB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-34px, -26px, 0) rotate(-18deg);
+  }
+}
+
+@keyframes neonFloatC {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(20px, 28px, 0) scale(1.06);
+  }
+}
+
+@keyframes neonSpinSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes neonPulseGlow {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
 @keyframes micRipple {
   0% {
     transform: scale(1);
-    opacity: 0.45;
+    opacity: 0.55;
   }
   100% {
-    transform: scale(1.45);
+    transform: scale(1.55);
     opacity: 0;
   }
+}
+
+@keyframes pageFadeSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-neon-grid {
+  animation: neonGridDrift 22s linear infinite;
+  will-change: transform;
+}
+
+.animate-neon-float-a {
+  animation: neonFloatA 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-neon-float-b {
+  animation: neonFloatB 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-neon-float-c {
+  animation: neonFloatC 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-neon-spin {
+  animation: neonSpinSlow 36s linear infinite;
+  will-change: transform;
+}
+
+.animate-neon-pulse {
+  animation: neonPulseGlow 7s ease-in-out infinite;
+  will-change: opacity;
 }
 
 .animate-mic-ripple {
   animation: micRipple 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+.animate-page-enter {
+  animation: pageFadeSlide 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-mic-ripple {
-    animation: none;
+  .animate-neon-grid,
+  .animate-neon-float-a,
+  .animate-neon-float-b,
+  .animate-neon-float-c,
+  .animate-neon-spin,
+  .animate-neon-pulse,
+  .animate-mic-ripple,
+  .animate-page-enter {
+    animation: none !important;
   }
 }

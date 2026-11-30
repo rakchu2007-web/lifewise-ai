@@ -147,11 +147,11 @@ export function RoadmapView({
 
   if (!state.roadmap) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center sm:p-12">
-        <h1 className="font-display text-2xl font-bold text-slate-900">
+      <div className="neon-glass rounded-2xl p-8 text-center sm:p-12">
+        <h1 className="font-display text-2xl font-bold text-white">
           Your personalized career roadmap will appear here
         </h1>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
+        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
           Start a short voice or text conversation with LIFEWISE AI about your degree, goals, and
           current difficulties. We will build a realistic step-by-step plan tailored to your life.
         </p>
@@ -159,7 +159,7 @@ export function RoadmapView({
           <button
             type="button"
             onClick={() => onNavigate("assistant")}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+            className="neon-btn-primary inline-flex min-h-[48px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
           >
             <Mic className="h-4 w-4" />
             <span>Talk to LIFEWISE AI</span>
@@ -167,7 +167,7 @@ export function RoadmapView({
           <button
             type="button"
             onClick={() => onLoadSample(SAMPLE_JOURNEYS[0].id)}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            className="neon-btn-secondary inline-flex min-h-[48px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium"
           >
             <span>Preview Sample Student Roadmap</span>
           </button>
@@ -179,16 +179,16 @@ export function RoadmapView({
   return (
     <div className="space-y-6">
       {/* Roadmap Header & Approval Strip */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+      <section className="neon-glass rounded-2xl p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
           <div className="max-w-3xl">
-            <p className="text-xs font-medium text-teal-700">
+            <p className="text-xs font-medium text-cyan-300">
               Target Role · {state.roadmap.targetRole} · {state.roadmap.estimatedDuration}
             </p>
-            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white">
               {state.roadmap.title}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
               {state.roadmap.summary}
             </p>
           </div>
@@ -198,14 +198,14 @@ export function RoadmapView({
               <button
                 type="button"
                 onClick={onApproveRoadmap}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 whitespace-nowrap"
+                className="neon-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap"
               >
                 <Check className="h-4 w-4" />
                 <span>Approve &amp; Save Plan</span>
               </button>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-800">
-                <CheckCircle2 className="h-4 w-4 text-teal-700" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300">
+                <CheckCircle2 className="h-4 w-4 text-cyan-400" />
                 <span>Saved locally · Updated {state.roadmap.updatedAt}</span>
               </span>
             )}
@@ -213,23 +213,23 @@ export function RoadmapView({
         </div>
 
         {/* Progress Bar + Segmented Filter */}
-        <div className="mt-6 flex flex-col justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
           <div className="flex-1 max-w-md">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700">Overall Roadmap Progress</span>
-              <span className="font-mono-tabular font-semibold text-slate-900">
+              <span className="font-medium text-slate-300">Overall Roadmap Progress</span>
+              <span className="font-mono-tabular font-semibold text-cyan-300">
                 {completedStepsCount}/{totalStepsCount} steps ({completionPercent}%)
               </span>
             </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-teal-700 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-fuchsia-500 transition-all duration-300"
                 style={{ width: `${completionPercent}%` }}
               />
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1 self-start rounded-lg bg-slate-100 p-1 sm:self-auto">
+          <div className="inline-flex items-center gap-1 self-start rounded-xl border border-white/10 bg-white/[0.04] p-1 sm:self-auto">
             {(
               [
                 { id: "all", label: "All Steps" },
@@ -241,10 +241,10 @@ export function RoadmapView({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`min-h-[34px] rounded-md px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`min-h-[36px] rounded-lg px-3 py-1 text-xs font-medium transition-all whitespace-nowrap ${
                   statusFilter === tab.id
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-gradient-to-r from-cyan-500/30 to-fuchsia-500/25 text-white border border-cyan-400/40"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 {tab.label}
@@ -253,7 +253,7 @@ export function RoadmapView({
           </div>
         </div>
 
-        <p className="mt-4 text-xs text-slate-500">
+        <p className="mt-4 text-xs text-slate-400">
           Note: Learning resources listed below are sample guidance recommendations. Never pay
           unofficial placement fees; verify official portals directly.
         </p>
@@ -271,23 +271,20 @@ export function RoadmapView({
           if (visibleSteps.length === 0) return null;
 
           return (
-            <section
-              key={phase.id}
-              className="rounded-2xl border border-slate-200 bg-white p-6"
-            >
-              <div className="flex flex-col justify-between gap-2 border-b border-slate-100 pb-4 sm:flex-row sm:items-baseline">
+            <section key={phase.id} className="neon-glass rounded-2xl p-6">
+              <div className="flex flex-col justify-between gap-2 border-b border-white/10 pb-4 sm:flex-row sm:items-baseline">
                 <div>
-                  <h2 className="font-display text-lg font-semibold text-slate-900">
+                  <h2 className="font-display text-lg font-semibold text-white">
                     0{phase.phaseNumber}. {phase.title}
                   </h2>
-                  <p className="mt-0.5 text-sm text-slate-600">{phase.goal}</p>
+                  <p className="mt-0.5 text-sm text-slate-300">{phase.goal}</p>
                 </div>
-                <span className="font-mono-tabular text-xs font-medium text-slate-500 whitespace-nowrap">
+                <span className="font-mono-tabular text-xs font-medium text-cyan-300 whitespace-nowrap">
                   {phase.duration}
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-white/10">
                 {visibleSteps.map((step) => {
                   const isDone = step.status === "completed";
                   const isInProgress = step.status === "in_progress";
@@ -308,30 +305,32 @@ export function RoadmapView({
                                 ? `Mark "${step.title}" as not completed`
                                 : `Mark "${step.title}" as completed`
                             }
-                            className="mt-0.5 flex min-h-[40px] min-w-[40px] -ml-2 -mt-1.5 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-teal-700"
+                            className="mt-0.5 flex min-h-[42px] min-w-[42px] -ml-2 -mt-1.5 items-center justify-center rounded-xl text-slate-400 transition-colors hover:text-cyan-300"
                           >
                             {isDone ? (
-                              <CheckCircle2 className="h-5 w-5 text-teal-700" />
+                              <CheckCircle2 className="h-5 w-5 text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]" />
                             ) : isInProgress ? (
-                              <Clock className="h-5 w-5 text-amber-600" />
+                              <Clock className="h-5 w-5 text-fuchsia-400" />
                             ) : (
                               <Circle className="h-5 w-5" />
                             )}
                           </button>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                              <span className="font-mono-tabular">{step.timeline}</span>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                              <span className="font-mono-tabular text-slate-300">
+                                {step.timeline}
+                              </span>
                               <span aria-hidden="true">·</span>
                               <span className="font-mono-tabular">{step.effortHours}</span>
                               <span aria-hidden="true">·</span>
                               <span
                                 className={
                                   isDone
-                                    ? "font-medium text-teal-700"
+                                    ? "font-medium text-cyan-300"
                                     : isInProgress
-                                    ? "font-medium text-amber-700"
-                                    : "text-slate-500"
+                                    ? "font-medium text-fuchsia-300"
+                                    : "text-slate-400"
                                 }
                               >
                                 {isDone
@@ -343,7 +342,7 @@ export function RoadmapView({
                               {step.adaptationNote && (
                                 <>
                                   <span aria-hidden="true">·</span>
-                                  <span className="font-medium text-teal-800">
+                                  <span className="font-medium text-violet-300">
                                     {step.adaptationNote}
                                   </span>
                                 </>
@@ -353,39 +352,41 @@ export function RoadmapView({
                             <h3
                               className={`mt-1 font-display text-base font-semibold ${
                                 isDone
-                                  ? "text-slate-400 line-through"
-                                  : "text-slate-900"
+                                  ? "text-slate-500 line-through"
+                                  : "text-white"
                               }`}
                             >
                               {step.title}
                             </h3>
 
-                            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
                               {step.description}
                             </p>
 
                             {step.skills.length > 0 && (
-                              <p className="mt-2.5 text-xs text-slate-500">
-                                <span className="font-medium text-slate-700">Skills:</span>{" "}
+                              <p className="mt-2.5 text-xs text-slate-400">
+                                <span className="font-medium text-slate-200">Skills:</span>{" "}
                                 {step.skills.join(" · ")}
                               </p>
                             )}
 
                             {step.sampleResources.length > 0 && (
                               <div className="mt-2.5 space-y-1">
-                                <p className="text-xs font-medium text-slate-700">
+                                <p className="text-xs font-medium text-slate-200">
                                   Sample Learning Resources:
                                 </p>
                                 {step.sampleResources.map((res, rIdx) => (
-                                  <p key={rIdx} className="text-xs text-slate-600">
+                                  <p key={rIdx} className="text-xs text-slate-300">
                                     {res.title} — {res.provider} ({res.costType} · {res.format})
                                   </p>
                                 ))}
                               </div>
                             )}
 
-                            <p className="mt-2.5 text-xs text-slate-500">
-                              <span className="font-medium text-slate-700">Check your progress:</span>{" "}
+                            <p className="mt-2.5 text-xs text-slate-400">
+                              <span className="font-medium text-slate-200">
+                                Check your progress:
+                              </span>{" "}
                               {step.verificationTip}
                             </p>
                           </div>
@@ -393,14 +394,14 @@ export function RoadmapView({
 
                         {/* Step Action Controls */}
                         <div className="flex flex-wrap items-center gap-2 pl-9 lg:flex-col lg:items-end lg:pl-0 shrink-0">
-                          <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                          <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">
                             <button
                               type="button"
                               onClick={() => onUpdateStepStatus(step.id, "in_progress")}
-                              className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                              className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                                 isInProgress
-                                  ? "bg-white text-slate-900 shadow-xs"
-                                  : "text-slate-600 hover:text-slate-900"
+                                  ? "bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40"
+                                  : "text-slate-400 hover:text-white"
                               }`}
                             >
                               In Progress
@@ -408,10 +409,10 @@ export function RoadmapView({
                             <button
                               type="button"
                               onClick={() => onUpdateStepStatus(step.id, "completed")}
-                              className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                              className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                                 isDone
-                                  ? "bg-teal-700 text-white"
-                                  : "text-slate-600 hover:text-slate-900"
+                                  ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/40"
+                                  : "text-slate-400 hover:text-white"
                               }`}
                             >
                               Done
@@ -428,9 +429,9 @@ export function RoadmapView({
                                   setProposal(null);
                                   setRerouteError(null);
                                 }}
-                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-teal-700 hover:text-teal-800 whitespace-nowrap"
+                                className="neon-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium whitespace-nowrap"
                               >
-                                <GitBranch className="h-3.5 w-3.5" />
+                                <GitBranch className="h-3.5 w-3.5 text-fuchsia-300" />
                                 <span>Can’t do this step?</span>
                               </button>
                             )}
@@ -438,9 +439,9 @@ export function RoadmapView({
                             <button
                               type="button"
                               onClick={() => handleQuickAddReminder(step)}
-                              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
+                              className="neon-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium whitespace-nowrap"
                             >
-                              <BellPlus className="h-3.5 w-3.5 text-teal-700" />
+                              <BellPlus className="h-3.5 w-3.5 text-cyan-300" />
                               <span>
                                 {reminderSavedStepId === step.id
                                   ? "Reminder added"
@@ -465,17 +466,17 @@ export function RoadmapView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="reroute-modal-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#03030c]/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:rounded-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-cyan-400/25 bg-[#0c0e24]/95 p-6 shadow-[0_0_48px_rgba(34,211,238,0.18)] backdrop-blur-2xl sm:rounded-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div>
-                <p className="text-xs font-medium text-teal-700">
+                <p className="text-xs font-medium text-cyan-300">
                   Life Journey Continuity Engine · Adaptive Rerouting
                 </p>
                 <h2
                   id="reroute-modal-title"
-                  className="mt-1 font-display text-lg font-semibold text-slate-900"
+                  className="mt-1 font-display text-lg font-semibold text-white"
                 >
                   Find an alternative route for this step
                 </h2>
@@ -484,18 +485,18 @@ export function RoadmapView({
                 type="button"
                 onClick={() => setRerouteStep(null)}
                 aria-label="Close modal"
-                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-200 bg-[#F7F8FA] p-4">
-              <p className="text-xs font-medium text-slate-500">Current Step</p>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
+            <div className="neon-glass-subtle mt-4 rounded-xl p-4">
+              <p className="text-xs font-medium text-slate-400">Current Step</p>
+              <p className="mt-1 text-sm font-semibold text-white">
                 {rerouteStep.title}
               </p>
-              <p className="mt-1 text-xs text-slate-600">{rerouteStep.description}</p>
+              <p className="mt-1 text-xs text-slate-300">{rerouteStep.description}</p>
             </div>
 
             {!proposal ? (
@@ -503,11 +504,11 @@ export function RoadmapView({
                 <div>
                   <label
                     htmlFor="difficulty-input"
-                    className="block text-sm font-medium text-slate-900"
+                    className="block text-sm font-medium text-white"
                   >
                     What is making this step hard right now?
                   </label>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-400">
                     Tap a common difficulty or describe yours in English, Tamil, Hindi, Tanglish, or
                     Hinglish.
                   </p>
@@ -517,10 +518,10 @@ export function RoadmapView({
                         key={item}
                         type="button"
                         onClick={() => setDifficultyText(item)}
-                        className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs text-left transition-colors ${
+                        className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs text-left transition-colors ${
                           difficultyText === item
-                            ? "border-teal-700 bg-teal-50 text-teal-800"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                            ? "border-cyan-400/70 bg-cyan-500/15 text-cyan-200"
+                            : "border-white/12 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:text-white"
                         }`}
                       >
                         {item}
@@ -533,13 +534,13 @@ export function RoadmapView({
                     onChange={(e) => setDifficultyText(e.target.value)}
                     rows={3}
                     placeholder="Example: I don't have a laptop at home, or paid courses are too costly..."
-                    className="mt-3 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                    className="neon-input mt-3 w-full rounded-xl px-3.5 py-2.5 text-sm"
                   />
                 </div>
 
                 {rerouteError && (
-                  <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 p-3 text-xs text-rose-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                     <span>{rerouteError}</span>
                   </div>
                 )}
@@ -548,7 +549,7 @@ export function RoadmapView({
                   <button
                     type="button"
                     onClick={() => setRerouteStep(null)}
-                    className="min-h-[42px] rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="neon-btn-secondary min-h-[44px] rounded-xl px-4 py-2 text-sm font-medium"
                   >
                     Cancel
                   </button>
@@ -556,7 +557,7 @@ export function RoadmapView({
                     type="button"
                     disabled={!difficultyText.trim() || isRerouting}
                     onClick={() => void handleRequestAlternative()}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                    className="neon-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
                   >
                     {isRerouting ? (
                       <>
@@ -574,17 +575,17 @@ export function RoadmapView({
               </div>
             ) : (
               <div className="mt-5 space-y-4">
-                <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4">
+                <div className="rounded-xl border border-cyan-400/35 bg-cyan-500/10 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-medium text-teal-800">
+                      <p className="text-xs font-medium text-cyan-300">
                         Root Obstacle Identified · {proposal.rootCauseCategory}
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-900">
+                      <p className="mt-1 text-sm leading-relaxed text-white">
                         {proposal.empathyMessage}
                       </p>
-                      <p className="mt-2 text-xs text-slate-700">
-                        <span className="font-semibold">Adapted Strategy:</span>{" "}
+                      <p className="mt-2 text-xs text-slate-200">
+                        <span className="font-semibold text-cyan-200">Adapted Strategy:</span>{" "}
                         {proposal.alternativeStrategy}
                       </p>
                     </div>
@@ -592,7 +593,7 @@ export function RoadmapView({
                       type="button"
                       onClick={() => speakText(proposal.spokenSummary || proposal.empathyMessage)}
                       aria-label="Listen to alternative route explanation"
-                      className="flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-lg border border-teal-200 bg-white text-teal-800 hover:bg-teal-50"
+                      className="neon-btn-secondary flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl text-cyan-300"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
@@ -600,39 +601,39 @@ export function RoadmapView({
                 </div>
 
                 <div className="space-y-3">
-                  <p className="text-xs font-semibold text-slate-700">
+                  <p className="text-xs font-semibold text-slate-300">
                     Proposed Replacement Steps ({proposal.replacementSteps.length})
                   </p>
                   {proposal.replacementSteps.map((rs, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-slate-200 bg-white p-4"
+                      className="neon-glass-subtle rounded-xl p-4"
                     >
-                      <p className="text-xs text-slate-500 font-mono-tabular">
+                      <p className="text-xs text-cyan-300 font-mono-tabular">
                         Step {idx + 1} · {rs.timeline} · {rs.effortHours}
                       </p>
-                      <p className="mt-1 font-display text-sm font-semibold text-slate-900">
+                      <p className="mt-1 font-display text-sm font-semibold text-white">
                         {rs.title}
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         {rs.description}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-white/10 pt-4">
                   <button
                     type="button"
                     onClick={() => setProposal(null)}
-                    className="min-h-[42px] rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="neon-btn-secondary min-h-[44px] rounded-xl px-4 py-2 text-sm font-medium"
                   >
                     Try Different Difficulty
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmAlternative}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+                    className="neon-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold"
                   >
                     <Check className="h-4 w-4" />
                     <span>Approve &amp; Update My Roadmap</span>
